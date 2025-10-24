@@ -1,22 +1,27 @@
-# UNet Image Denoising Model Implementation
+# Residual UNet Image Denoising Model
 
-A PyTorch-based implementation of the UNet architecture for image denoising, focused on learning the mapping from noisy images to clean images through an encoder-decoder structure.
+A PyTorch implementation of a Residual UNet architecture for image denoising, integrating residual connections to enhance feature propagation and mitigate gradient vanishing issues.
 
-## Model Features
-- Adopts the classic UNet architecture, consisting of three parts: encoder, bottleneck, and decoder
-- Encoder gradually extracts image features and reduces spatial dimensions through convolutional blocks and max pooling
-- Decoder uses transposed convolution for upsampling and concatenates features with corresponding encoder layers (skip connections)
-- Convolutional blocks comprise two 3x3 convolutions + ReLU activations, effectively capturing local features
+## Model Architecture
+
+### Core Components
+- **Encoder**: 3 residual blocks with channel progression 3→16→32→64, using MaxPool2d for downsampling
+- **Bottleneck**: 128-channel block with dilated convolution (padding=2, dilation=2) for expanded receptive field
+- **Decoder**: 3 upsample blocks (transposed convolution with stride=2) with channel progression 128→64→32→16
+- **Residual Connections**: Skip connections between encoder-decoder layers and initial input feature mapping
+- **Output Layer**: 1x1 convolution + Tanh activation to produce 3-channel output
+
+### Key Features
+- Residual blocks with GroupNorm (4 groups) and LeakyReLU (0.2) activation
+- Dilated convolution in bottleneck for capturing long-range dependencies
+- Element-wise addition for feature fusion (instead of concatenation)
+- Input preprocessing via 1x1 convolution for residual connection compatibility
 
 ## Application Scenarios
-Suitable for computer vision tasks such as natural image denoising, low-light image enhancement, and compression noise removal. Both input and output are 3-channel images (e.g., RGB format).
+Suitable for image denoising tasks (e.g., natural images, low-light conditions) with 3-channel (RGB) input/output. The residual design improves training stability for deeper networks.
 
-## Model Structure
-- Encoder: 3 convolutional blocks with channel progression 3→64→128→256
-- Bottleneck: 512-channel convolutional block, serving as the deepest feature extraction layer
-- Decoder: 3 convolutional blocks that gradually restore image dimensions via transposed convolution, with channel progression 512→256→128→64
-- Output layer: 1x1 convolution maps features back to 3-channel images
-
-Network depth, channel counts, or activation functions can be adjusted according to specific needs to further optimize denoising performance.
-
-
+## Implementation Details
+- Uses GroupNorm instead of BatchNorm for better performance with small batches
+- LeakyReLU activation prevents dead neurons in negative regions
+- Transposed convolution for efficient upsampling in decoder
+- Tanh output activation constrains results to [-1, 1] range (common for image generation)
